@@ -38,7 +38,7 @@ A fresh run of these Monte Carlo curves takes hours. The shipped `paperfig_peakl
 
 ## Validation scripts (`validation/`, Appendices B, C, F)
 
-Stand-alone checks. Each prints its results and writes nothing.
+Stand-alone checks. Each prints its results and writes nothing, except `clustering_bias_test.py`, which caches its maps' peaks in `Simulations/tmp/` (ignored by git) and exports a CSV file.
 
 | script | paper | run time |
 |---|---|---|
@@ -47,11 +47,12 @@ Stand-alone checks. Each prints its results and writes nothing.
 | `check_peak_shift.py` | App. C: 2D Gaussian-random-field peak statistics against simulated beam-smoothed fields | 5 s |
 | `verify_memo_numbers.py` | App. C: q* = 0.913 for the one-FWHM (size-5) window, 0.90 for all maxima; the G₂ closed form | 25 s |
 | `verify_clustering_mode.py` | Sect. 3.3, App. F: validation of the clustering mode of `simulate_maps.py` (power spectrum, R_core, tail shape, over-dispersion) | 30 s |
-| `where_clustering_matters.py` | Tables F.2, F.3: clustered-minus-Poisson Δξ̂(u) and the Fano factors of the exceedance counts (96 maps per arm) | 90 s |
+| `where_clustering_matters.py` | Table F.3, and Table F.2 of arXiv v2: clustered-minus-Poisson Δξ̂(u) and the Fano factors of the exceedance counts (96 maps per arm) | 90 s |
+| `clustering_bias_test.py` | revised A&A version, Sect. 3.3, Table F.2, App. F.3–F.5: the same measurements with a flux-dependent clustering bias for the bright sources (192 maps per arm, two beams); writes `results/clustering_bias_results.csv` | ~1 core-hour (`selftest`: 5 s) |
 | `core_tail_contrast.py` | Table F.1: the amplitude-free core–tail contrast R_core/R_tail = 2q₁²/(q₂N(>u)) | < 1 s |
 
 ```bash
 python Simulations/validation/where_clustering_matters.py
 ```
 
-In the release check, `where_clustering_matters.py` reproduced Tables F.2 and F.3 digit for digit, `verify_memo_numbers.py` gave q* = 0.9128, and `core_tail_contrast.py` reproduced Table F.1 to within 0.2 %.
+In the release check, `where_clustering_matters.py` reproduced Tables F.2 and F.3 of arXiv v2 digit for digit, `verify_memo_numbers.py` gave q* = 0.9128, and `core_tail_contrast.py` reproduced Table F.1 to within 0.2 %.

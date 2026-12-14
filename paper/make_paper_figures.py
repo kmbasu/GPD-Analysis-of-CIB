@@ -1234,7 +1234,7 @@ def fig04_beam_reshapes(stacked=True):
         axes[1].plot((u / sc)[g], xi[g], "-o", color=c, lw=0.9, ms=1.8)
 
     for ax, xlab in ((axes[0], r"threshold $u$ [mJy/beam]"),
-                     (axes[1], r"$k = u/\sigma_c$")):
+                     (axes[1], r"$u/\sigma_c$")):
         ax.axhline(1.0 / (beta_ - 1.0), color="0.35", ls="--", lw=0.7)
         ax.axhline(0.0, color="0.6", lw=0.6)
         ax.set(xscale="log", xlabel=xlab, ylabel=r"$\hat\xi(u)$",

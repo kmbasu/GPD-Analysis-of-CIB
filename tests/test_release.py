@@ -12,6 +12,8 @@ What is checked
 * all paper figures build from the shipped results (Fig. B.1, which runs a
   small simulation, is included);
 * Table F.1 is reproduced by Simulations/validation/core_tail_contrast.py;
+* the clustering-shift chi^2 table of the revised Sect. 5.2 is reproduced by
+  Herschel_analysis/herschel_clustering_chi2.py from the shipped files;
 * the simulation engine uses session-independent seeds;
 * the Planck modules run end to end on a synthetic sky (skipped when healpy
   is not installed).
@@ -61,6 +63,8 @@ SHIPPED = [
     "Herschel_analysis/results/herschel_xid_flux_response_350.npz",
     "Herschel_analysis/results/herschel_model_curves_350.npz",
     "Herschel_analysis/results/matchedfilter_kernel_350.npy",
+    "Simulations/results/clustering_bias_results.csv",
+    "Herschel_analysis/results/herschel_clustering_chi2.csv",
 ]
 
 
@@ -73,6 +77,9 @@ def test_shipped_result_readable(rel):
             assert len(d.files) > 0
     elif p.endswith(".npy"):
         assert np.load(p).size > 0
+    elif p.endswith(".csv"):
+        with open(p, newline="") as fh:
+            assert len(list(csv.DictReader(fh))) > 0
     else:
         with open(p) as fh:
             assert json.load(fh)
@@ -94,6 +101,26 @@ def test_herschel_model_curves_chi2():
         fid = str(d["fiducial"])
         chi2 = [float(d[f"{fid}_{nm}_chi2"]) for nm in ("Schechter", "DPL", "SPL")]
     assert np.allclose(chi2, [30.1, 138.4, 472.4], atol=0.05), chi2
+
+
+def test_herschel_clustering_chi2(tmp_path):
+    # revised Sect. 5.2: chi^2 of the three models with the measured
+    # clustering shifts added; no shift reproduces 30.1 / 138.4 / 472.4 and
+    # the ranking holds for every bias up to b = 5.3
+    out = tmp_path / "chi2.csv"
+    _run(["Herschel_analysis/herschel_clustering_chi2.py"],
+         env_extra={"CIB_CLUSTERING_CHI2_OUT": str(out)})
+    with open(out, newline="") as fh:
+        new = list(csv.reader(fh))
+    with open(os.path.join(
+            ROOT, "Herschel_analysis/results/herschel_clustering_chi2.csv"),
+            newline="") as fh:
+        assert new == list(csv.reader(fh))
+    rows = {r[0]: [float(x) for x in r[1:4]] for r in new[1:]}
+    assert np.allclose(rows["none"], [30.1, 138.4, 472.4], atol=0.05)
+    for arm, (sch, dpl, spl) in rows.items():
+        if arm != "def_b8":
+            assert sch < dpl < spl, arm
 
 
 # --------------------------------------------------------------------------

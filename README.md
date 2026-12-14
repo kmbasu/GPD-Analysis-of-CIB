@@ -51,6 +51,7 @@ No survey data are included. Where the data come from and where to put them is d
 ├── Herschel_analysis/       Herschel/SPIRE 350 um, GAMA-09 (see Herschel_analysis/README.md)
 │   ├── noise_analysis.py  herschel_unlensed_v3.py  herschel_peak_sims.py
 │   ├── herschel_model_curves.py          Fig. 10 model curves (forward model, App. D.5)
+│   ├── herschel_clustering_chi2.py       count-model ranking under the clustering shift (Sect. 5.2)
 │   ├── herschel_lensed.py  herschel_xid_flux_response.py
 │   └── results/                          shipped outputs
 │
@@ -90,7 +91,7 @@ python -m pytest tests -q                 # release checks (~2 min; the Planck s
 
 ## Paper figures and tables → scripts
 
-Figure and table numbers refer to arXiv:2609.19689v2, the version submitted to A&A. The numbering is the same as in v1; v2 adds App. D.5 and Table D.1. The figures are drawn by `paper/make_paper_figures.py` from the file listed under "data"; the script that writes that file is listed under "computed by". Development docstrings sometimes use earlier ("draft") figure numbers; this table is the correspondence.
+Figure and table numbers refer to arXiv:2609.19689v2, the version first submitted to A&A. The numbering is the same as in v1; v2 adds App. D.5 and Table D.1. The revised A&A version (2026-12-14) differs in three places, marked "revised" below: the instrument table is placed earlier and is Table 2 there, the lensing-suppression table is Table 3, and Table F.2 is replaced by the bias test described in the third note under "Reproducing the results". The figures are drawn by `paper/make_paper_figures.py` from the file listed under "data"; the script that writes that file is listed under "computed by". Development docstrings sometimes use earlier ("draft") figure numbers; this table is the correspondence.
 
 | paper | content | computed by | data |
 |---|---|---|---|
@@ -99,9 +100,11 @@ Figure and table numbers refer to arXiv:2609.19689v2, the version submitted to A
 | Fig. 3 | peak-level fingerprints at the SPIRE beam | `paper_figures_peaklevel.py` → export (stage 3) | same |
 | Fig. 4 | beam sweep on the illustrative DPL | `paper_figures_peaklevel.py` → export (stage 4) | same |
 | Fig. 5 | Δξ validation, pixel vs peak | `paper_figures_peaklevel.py` → export (stage 5) | same |
-| Table 2 | why the lensing modulation is small | `Simulations/simulate_ccat.py` | `ccat.log` |
-| Table 3 | the three-instrument ladder | `simulate_{planck,herschel,ccat}.py` | `{planck,herschel,ccat}.log` |
-| Sect. 3.3, Tables F.2, F.3 | source clustering | `Simulations/validation/where_clustering_matters.py`, `verify_clustering_mode.py` | printed |
+| Table 2 (revised: Table 3) | why the lensing modulation is small | `Simulations/simulate_ccat.py` | `ccat.log` |
+| Table 3 (revised: Table 2) | the three-instrument ladder | `simulate_{planck,herschel,ccat}.py` | `{planck,herschel,ccat}.log` |
+| Sect. 3.3, Tables F.2, F.3 | source clustering (Table F.2 of arXiv v2 only; Table F.3 in both versions) | `Simulations/validation/where_clustering_matters.py`, `verify_clustering_mode.py` | printed |
+| revised: Sect. 3.3, Table F.2, App. F.3–F.5 | flux-dependent clustering bias: shift and scatter of ξ̂(u), over-dispersion of the counts | `Simulations/validation/clustering_bias_test.py` | `clustering_bias_results.csv` |
+| revised: Sect. 5.2 (χ² ranges) | count-model ranking with the clustering shift added to the model curves | `Herschel_analysis/herschel_clustering_chi2.py` | `herschel_clustering_chi2.csv` |
 | Figs. 6, 7 | *Planck* unlensed ξ̂(u), mean excess, nulls | `Planck_analysis/planck_unlensed_pd_v2.py` | `planck_v2_unlensed_857_4.0e+20_gp40.npz` |
 | Figs. 8, 9 | *Planck* lensed Δξ, amplitude channel, apertures, dust | `Planck_analysis/planck_lensed_pd_v2.py` (`CIB_MIN_VALID_AP=1.0`) | `planck_v2_lensed_857_4.0e+20_gp40_ap1.00.npz` |
 | Sects. 4.4–4.5 (378-pair sample) | looser 97 % coverage sample | `planck_lensed_pd_v2.py` (default) | `planck_v2_lensed_857_4.0e+20_gp40.npz` |
@@ -138,6 +141,8 @@ All map simulations use explicit seeds. One change was made for the release. The
 **Correction after arXiv v1 (2026-09-25).** The Fig. 10 model curves in arXiv v1 were computed from a pool of declustered peaks that `sim_core.blocked_scan` had thinned to its default cap of 60 000 (about 20 % of the 200-map ensembles), contrary to the statement in App. E.3 that all reported scans are unthinned; the Fig. 3 curves were unthinned. `paper_figures_peaklevel.figure_herschel` now passes `max_pooled=5_000_000`, the shipped `paperfig_peaklevel_curves.npz` carries the unthinned stage-10 curves, and the covariance-correct χ² of Sect. 5.2 are 16.1 / 109.2 / 257.6 (Schechter / DPL / SPL) in place of the v1 values 19.3 / 143.8 / 309.3. The ranking is unchanged; the curves move by ≤ 0.014 inside the 25–50 mJy/beam comparison window and by up to 0.12 above it. The y-axis label of Fig. 11 was changed from Δξ (reserved for the lensing modulation) to "difference in ξ̂(u)".
 
 **Second correction (2026-09-27, manuscript v16).** Two further findings of the same audit changed the Herschel forward model. (i) The filtered map's sky response is PSF ∗ K and its noise is white ∗ K, both less correlated than a Gaussian-beam field; simulating both through the same Gaussian beam under-predicts the declustered-peak density by 32 % (0.255 vs 0.374 per beam). `CIBMapSimulator` now has a `post_filter` option that applies the delivered HELP kernel (`Herschel_analysis/results/matchedfilter_kernel_350.npy`, HDU 8 of the map) to sky plus white noise, reproducing the data's autocorrelation and peak density; `herschel_peak_sims.py` uses it by default (`CIB_SIM_FILTER=1`). (ii) Masking the map above 100 mJy/beam is not equivalent to truncating the injected counts (a hard endpoint in map units versus a soft edge), so the Fig. 10 model curves are now produced by the new module `Herschel_analysis/herschel_model_curves.py` (H5): intrinsic counts below S_cut plus the observed bright population above it, the filter forward model, and the data's own baseline removal, mask, declustering and core anchoring. The covariance-correct χ² of Sect. 5.2 are now 30.1 / 138.4 / 472.4 (Schechter / DPL / SPL); App. D.5 of the paper gives the four conventions. The stage-10 curves in `paperfig_peaklevel_curves.npz` are retained for reference but no longer drawn.
+
+**Third note (2026-12-14, revised A&A version).** No result of arXiv v2 changed. In reply to the referee, the clustering test of App. F was extended to a flux-dependent bias: `Simulations/validation/clustering_bias_test.py` places the sources above 20 mJy (10 mJy in a variant) on a lognormal field of bias b built on the same Gaussian field as the faint population (power-law bias of Mann, Peacock & Heavens 1998), with 192 maps per arm at the 25″ and 15″ beams. Its output `Simulations/results/clustering_bias_results.csv` gives the new Table F.2 (columns b = 1, 2.7, 5.3; the b = 2.7 column is the arm `def_b2p67`, b = 2.67) and the clustering numbers of Sect. 3.3, Sect. 6.1 and App. F.3–F.5. `Herschel_analysis/herschel_clustering_chi2.py` adds each measured shift to the Fig. 10 model curves and recomputes the χ² of Sect. 5.2; the ranking Schechter / DPL / SPL is unchanged for every bias the data allow (`herschel_clustering_chi2.csv`). The former Table F.2 (b = 1 only, 96 maps) is still printed by `where_clustering_matters.py`. In Fig. 4 the lower-panel axis label is now u/σ_c (the symbol k is reserved for the core-standardized threshold of the *Planck* analysis).
 
 **Figures of arXiv v2.** Besides Figs. 10 and 11, `paper/make_paper_figures.py` now draws the 95 % interval of the combined *Planck* Δξ in Fig. 8 (y-range opened so that no error bar is clipped), shades the near-floor thresholds (fewer than 100 cluster-arm exceedances) in Fig. 12, and marks the validity floor u = 3σ_c and the 15–26 mJy/beam discrimination window in Fig. 13. Legend placement and axis ranges were adjusted in Figs. 6, 8, 9, 10, 13 and B.1.
 
